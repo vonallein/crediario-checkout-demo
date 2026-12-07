@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Crediário no checkout</title>
+<meta name="claude:search" content="Protótipo navegável de celular que simula a jornada de compra com crediário no checkout de uma loja virtual fictícia. Mostra página de produto, checkout com nova opção de parcelamento, envio de link por WhatsApp, biometria simulada, crédito aprovado e confirmação. Mock-up de app, fluxo de BNPL, buy now pay later.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: produto real, calmo e confiável — um app que parece lançado.
+   IDEA: o próprio celular na mão do cliente, do checkout ao WhatsApp.
+   PICTURE: só a tela do aparelho, centralizada, nada ao redor.
+   COLOUR/TYPE: loja em grafite + coral; crediário em azul forte; WhatsApp em seus verdes. Manrope.
+   LAYOUT: moldura de 390×844 escalada para caber; no celular de verdade, tela cheia. */
+:root{color-scheme:light dark;--page:light-dark(#e7e5e0,#111215)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;margin:0;padding:0}
+html,body{height:100%}
+body{background:var(--page);font:15px/1.45 Manrope,system-ui,sans-serif;overflow:hidden;display:grid;place-items:center;-webkit-font-smoothing:antialiased}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+:focus-visible{outline:3px solid #2347ff;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.stage{width:390px;height:900px;flex:none;transform-origin:center;display:flex;flex-direction:column}
+.phone{flex:none;height:844px!important}
+.nav{height:56px;display:flex;justify-content:center;align-items:flex-end;gap:18px;opacity:.08;transition:opacity .25s}
+.nav:hover,.nav:focus-within{opacity:1}
+.nav button{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:light-dark(#3a3d45,#d8d8dc);background:light-dark(rgba(0,0,0,.06),rgba(255,255,255,.08))}
+.nav button:hover{background:light-dark(rgba(0,0,0,.12),rgba(255,255,255,.16))}
+.nav svg{width:18px;height:18px}
+.phone{position:relative;width:100%;height:100%;border-radius:56px;background:#0d0d0f;padding:12px;box-shadow:0 0 0 2px #2b2b30,0 40px 80px -20px rgba(0,0,0,.45),0 12px 30px -10px rgba(0,0,0,.3)}
+.screen{position:relative;width:100%;height:100%;border-radius:44px;overflow:hidden;background:#fff;color:#15171c;color-scheme:light;
+  --ink:#15171c;--mut:#6b6f78;--line:#ecebe8;--soft:#f6f5f3;--st:#ff5a36;--cr:#2347ff;--crs:#eef1ff;--ok:#12a150}
+.island{position:absolute;top:11px;left:50%;translate:-50% 0;width:120px;height:34px;border-radius:20px;background:#0d0d0f;z-index:50}
+.sbar{position:absolute;inset:0 0 auto;height:50px;display:flex;align-items:center;justify-content:space-between;padding:6px 30px 0 34px;font-weight:700;font-size:15px;z-index:40;pointer-events:none}
+.sbar svg{height:12px;fill:currentColor}
+.wsb .sbar{color:#fff}
+.scr{position:absolute;inset:0;display:flex;flex-direction:column;background:#fff;padding-top:50px;transition:transform .35s cubic-bezier(.2,.8,.2,1),opacity .35s;transform:translateX(100%);opacity:0;pointer-events:none}
+.scr.on{transform:none;opacity:1;pointer-events:auto}
+.scr.left{transform:translateX(-30%);opacity:0}
+.body{flex:1;overflow-y:auto;overflow-x:hidden;scrollbar-width:none}.body::-webkit-scrollbar{display:none}
+.foot{padding:12px 18px 30px;border-top:1px solid var(--line);background:#fff}
+.hdr{display:flex;align-items:center;gap:10px;height:52px;padding:0 14px;flex:none}
+.hdr h2{font-size:16px;font-weight:700;flex:1;text-align:center;margin-right:34px}
+.ib{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;flex:none}
+.ib:hover{background:var(--soft)}
+.ib svg{width:20px;height:20px}
+.btn{width:100%;height:52px;border-radius:14px;background:var(--ink);color:#fff;font-weight:700;font-size:16px;display:flex;align-items:center;justify-content:center;gap:8px;transition:transform .1s,opacity .2s}
+.btn:active{transform:scale(.98)}
+.btn.cr{background:var(--cr)}.btn.wa{background:#1faa59}.btn.ghost{background:var(--soft);color:var(--ink)}
+.btn[disabled]{opacity:.5;pointer-events:none}
+.tag{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;padding:4px 9px;border-radius:99px;background:#fff4d6;color:#7a5200}
+.note{font-size:12px;color:var(--mut);display:flex;gap:6px;align-items:flex-start}
+.note svg{width:14px;height:14px;flex:none;margin-top:2px}
+.toast{position:absolute;left:16px;right:16px;bottom:110px;background:#15171c;color:#fff;border-radius:12px;padding:12px 14px;font-size:13px;opacity:0;translate:0 10px;transition:.25s;pointer-events:none;z-index:60}
+.toast.on{opacity:1;translate:0 0}
+</style>
+<div class="stage" id="stage">
+<div class="phone"><div class="screen" id="screen">
+<div class="island"></div>
+<div class="sbar"><span>9:41</span><span style="display:flex;gap:6px;align-items:center">
+<svg viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5.5" width="3" height="6.5" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></svg>
+<svg viewBox="0 0 16 12"><path d="M8 11.5 5.6 9a3.4 3.4 0 0 1 4.8 0zM3.5 6.9a6.4 6.4 0 0 1 9 0l-1.5 1.5a4.3 4.3 0 0 0-6 0zM1.3 4.7a9.5 9.5 0 0 1 13.4 0l-1.4 1.4a7.5 7.5 0 0 0-10.6 0z"/></svg>
+<svg viewBox="0 0 27 12"><rect x=".5" y=".5" width="22" height="11" rx="3.5" fill="none" stroke="currentColor" opacity=".4"/><rect x="2" y="2" width="17" height="8" rx="2"/><rect x="24" y="4" width="2" height="4" rx="1" opacity=".4"/></svg></span></div>
+
+<!-- 1. PRODUTO -->
+<style>
+.store{display:flex;align-items:center;gap:8px;font-weight:800;font-size:18px;letter-spacing:-.02em;flex:1;justify-content:center}
+.store i{width:22px;height:22px;border-radius:7px;background:var(--st);display:grid;place-items:center}
+.hero{margin:4px 14px 0;border-radius:24px;background:linear-gradient(160deg,#ffe6dc,#ffc9b6);height:330px;display:grid;place-items:center;position:relative;overflow:hidden}
+.hero::after{content:"";position:absolute;width:240px;height:28px;bottom:40px;border-radius:50%;background:rgba(120,40,10,.18);filter:blur(8px)}
+.hero svg{width:250px;position:relative;z-index:1;margin-top:-20px}
+.dots{position:absolute;bottom:14px;display:flex;gap:6px;z-index:2}.dots b{width:6px;height:6px;border-radius:9px;background:rgba(0,0,0,.2)}.dots b:first-child{width:18px;background:var(--ink)}
+.pinfo{padding:18px 20px 8px}
+.pinfo small{color:var(--mut);font-weight:600;font-size:13px}
+.pinfo h1{font-size:24px;line-height:1.15;letter-spacing:-.02em;margin:4px 0 12px;font-weight:800}
+.price{font-size:28px;font-weight:800;letter-spacing:-.02em}
+.alt{margin-top:6px;font-size:14px;color:var(--mut)}
+.alt b{color:var(--cr)}
+.sw{display:flex;gap:10px;margin:18px 0 6px}.sw span{width:30px;height:30px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1.5px var(--line)}.sw span:first-child{box-shadow:0 0 0 2px var(--ink)}
+.feat{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0 10px}
+.feat div{background:var(--soft);border-radius:14px;padding:12px;font-size:13px;color:var(--mut)}.feat b{display:block;color:var(--ink);font-size:15px}
+</style>
+<section class="scr on" id="produto">
+<div class="hdr"><button class="ib" aria-label="Menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h10"/></svg></button>
+<div class="store"><i><svg width="12" viewBox="0 0 12 12"><circle cx="6" cy="6" r="3.5" fill="#fff"/></svg></i><span data-f="loja"></span></div>
+<button class="ib" aria-label="Sacola"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M5 8h14l-1 12H6z"/><path d="M9 8a3 3 0 0 1 6 0"/></svg></button></div>
+<div class="body">
+<div class="hero">
+<svg viewBox="0 0 260 230"><defs><linearGradient id="g1" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#3a3d45"/><stop offset="1" stop-color="#15171c"/></linearGradient><linearGradient id="g2" x1="0" x2="1"><stop offset="0" stop-color="#2a2c33"/><stop offset="1" stop-color="#0f1014"/></linearGradient></defs>
+<path d="M48 150V112a82 82 0 0 1 164 0v38" fill="none" stroke="url(#g1)" stroke-width="16" stroke-linecap="round"/>
+<path d="M60 112a70 70 0 0 1 140 0" fill="none" stroke="#ff8a6b" stroke-width="3" opacity=".8"/>
+<rect x="22" y="128" width="58" height="88" rx="26" fill="url(#g2)"/><rect x="180" y="128" width="58" height="88" rx="26" fill="url(#g2)"/>
+<rect x="64" y="136" width="20" height="72" rx="10" fill="#ff5a36"/><rect x="176" y="136" width="20" height="72" rx="10" fill="#ff5a36"/>
+<path d="M32 150a20 20 0 0 1 14-14" stroke="#fff" stroke-opacity=".35" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M190 150a20 20 0 0 1 14-14" stroke="#fff" stroke-opacity=".35" stroke-width="3" fill="none" stroke-linecap="round"/></svg>
+<div class="dots"><b></b><b></b><b></b></div></div>
+<div class="pinfo">
+<small>Áudio · Sem fio</small>
+<h1 data-f="produto"></h1>
+<div class="price" data-f="preco"></div>
+<div class="alt">ou no crediário: <b>entrada + <span data-f="n"></span>x</b> a cada <span data-f="intervalo"></span> dias</div>
+<div class="sw"><span style="background:#1b1d22"></span><span style="background:#e9e4da"></span><span style="background:#ff5a36"></span></div>
+<div class="feat"><div><b>40 h</b>de bateria</div><div><b>ANC</b>cancelamento de ruído</div></div>
+</div></div>
+<div class="foot"><button class="btn" data-go="checkout">Comprar agora</button></div>
+</section>
+
+<!-- 2. CHECKOUT -->
+<style>
+.steps{display:flex;gap:6px;padding:0 18px 12px}.steps i{flex:1;height:4px;border-radius:4px;background:var(--line)}.steps i.d{background:var(--ink)}
+.blk{padding:6px 18px 14px}
+.blk h3{font-size:13px;font-weight:700;color:var(--mut);margin-bottom:8px}
+.item{display:flex;gap:12px;align-items:center;background:var(--soft);border-radius:16px;padding:10px}
+.thumb{width:56px;height:56px;border-radius:12px;background:linear-gradient(160deg,#ffe6dc,#ffc9b6);display:grid;place-items:center;flex:none}
+.item b{display:block;font-size:14px}.item span{font-size:13px;color:var(--mut)}
+.addr{display:flex;justify-content:space-between;align-items:center;border:1px solid var(--line);border-radius:16px;padding:12px 14px;font-size:14px}.addr span{color:var(--mut);font-size:13px;display:block}
+.pay{border:1.5px solid var(--line);border-radius:16px;margin-bottom:8px;overflow:hidden;transition:border-color .2s}
+.pay.sel{border-color:var(--ink)}.pay.crd.sel{border-color:var(--cr);background:linear-gradient(#fff,#fff) padding-box}
+.prow{display:flex;align-items:center;gap:12px;padding:14px;width:100%;text-align:left}
+.prow .ic{width:36px;height:36px;border-radius:10px;background:var(--soft);display:grid;place-items:center;flex:none}
+.prow .ic svg{width:20px;height:20px}
+.prow b{font-size:15px;display:block}.prow small{font-size:12.5px;color:var(--mut)}
+.prow .t{flex:1}
+.radio{width:22px;height:22px;border-radius:50%;border:2px solid #c9c8c4;flex:none;display:grid;place-items:center}
+.sel .radio{border-color:var(--ink)}.sel .radio::after{content:"";width:12px;height:12px;border-radius:50%;background:var(--ink)}
+.crd.sel .radio{border-color:var(--cr)}.crd.sel .radio::after{background:var(--cr)}
+.crd .ic{background:var(--crs);color:var(--cr)}
+.new{font-size:11px;font-weight:800;background:var(--cr);color:#fff;border-radius:6px;padding:2px 6px;margin-left:6px;vertical-align:2px}
+.plan{display:none;padding:0 14px 14px}.crd.sel .plan{display:block;animation:fold .35s ease}
+@keyframes fold{from{opacity:0;transform:translateY(-6px)}}
+.ptop{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.edit{font-size:13px;font-weight:700;color:var(--cr);display:flex;gap:4px;align-items:center;padding:6px 4px}
+.edit svg{width:14px;height:14px}
+.tl{list-style:none;position:relative;background:var(--crs);border-radius:14px;padding:6px 12px}
+.tl li{display:flex;align-items:center;gap:10px;padding:8px 0;font-size:14px;position:relative}
+.tl li+li{border-top:1px dashed #d3daff}
+.tl .dt{width:56px;font-weight:700;font-size:13px;color:var(--cr)}
+.tl .lb{flex:1}.tl .v{font-weight:700;white-space:nowrap}
+.tl li.today .dt{color:#fff;background:var(--cr);border-radius:6px;text-align:center;padding:2px 0}
+.ptot{display:flex;justify-content:space-between;font-size:14px;margin-top:10px;padding:0 2px}.ptot b{font-size:15px}
+.sum{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px;font-size:14px;color:var(--mut)}.sum b{font-size:20px;color:var(--ink)}
+</style>
+<section class="scr" id="checkout">
+<div class="hdr"><button class="ib" data-back aria-label="Voltar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Checkout</h2></div>
+<div class="steps"><i class="d"></i><i class="d"></i><i class="d"></i></div>
+<div class="body">
+<div class="blk"><h3>Seu pedido</h3><div class="item"><div class="thumb"><svg width="34" viewBox="0 0 260 230"><path d="M48 150V112a82 82 0 0 1 164 0v38" fill="none" stroke="#15171c" stroke-width="20"/><rect x="22" y="128" width="58" height="88" rx="26" fill="#15171c"/><rect x="180" y="128" width="58" height="88" rx="26" fill="#15171c"/></svg></div><div style="flex:1"><b data-f="produto"></b><span>Grafite · 1 unidade</span></div><b data-f="preco" style="font-size:14px"></b></div></div>
+<div class="blk"><h3>Entrega</h3><div class="addr"><div><b>Rua Exemplo, 123</b><span>São Paulo, SP · Chega em 3 dias úteis</span></div><svg width="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6l6 6-6 6"/></svg></div></div>
+<div class="blk"><h3>Pagamento</h3>
+<div class="pay sel" data-pay="pix"><button class="prow"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l9 9-9 9-9-9z"/></svg></span><span class="t"><b>Pix</b><small>Aprovação na hora</small></span><span class="radio"></span></button></div>
+<div class="pay" data-pay="cartao"><button class="prow"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 10h18"/></svg></span><span class="t"><b>Cartão de crédito</b><small>Visa, Master, Elo</small></span><span class="radio"></span></button></div>
+<div class="pay" data-pay="boleto"><button class="prow"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6v12M7 6v12M11 6v12M14 6v12M17 6v12M20 6v12"/></svg></span><span class="t"><b>Boleto</b><small>Compensa em até 2 dias</small></span><span class="radio"></span></button></div>
+<div class="pay crd" data-pay="crediario"><button class="prow"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><path d="M12 4v8l5 3"/></svg></span><span class="t"><b>Crediário<span class="new">Novo</span></b><small>Entrada + <span data-f="n"></span>x a cada <span data-f="intervalo"></span> dias</small></span><span class="radio"></span></button>
+<div class="plan"><div class="ptop"><span class="tag">Exemplo ilustrativo</span><button class="edit" data-edit><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>Editar valores</button></div>
+<ul class="tl" data-plan></ul>
+<div class="ptot"><span>Total no crediário</span><b data-f="total"></b></div>
+<p class="note" style="margin-top:8px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8h0M12 11v5"/></svg>Valores e condições fictícios, apenas para demonstração.</p></div></div>
+</div></div>
+<div class="foot"><div class="sum"><span id="sumLbl">Total</span><b id="sumVal"></b></div><button class="btn" id="payBtn">Pagar com Pix</button></div>
+</section>
+
+<!-- 3. CELULAR -->
+<style>
+.pad{padding:8px 22px}
+.big{font-size:26px;line-height:1.15;font-weight:800;letter-spacing:-.02em;margin:10px 0 8px}
+.lead{color:var(--mut);font-size:15px}
+.field{margin-top:22px}
+.field label{font-size:13px;font-weight:700;color:var(--mut);display:block;margin-bottom:6px}
+.inp{display:flex;align-items:center;height:56px;border:1.5px solid var(--line);border-radius:14px;padding:0 14px;gap:10px;font-size:17px;font-weight:600}
+.inp:focus-within{border-color:var(--cr)}
+.inp input{border:0;outline:0;flex:1;font-size:17px;font-weight:600;background:none}
+.flag{font-size:15px;color:var(--mut);border-right:1px solid var(--line);padding-right:10px}
+.waic{width:64px;height:64px;border-radius:20px;background:#e7f8ee;display:grid;place-items:center;color:#1faa59}
+.waic svg{width:34px;height:34px}
+.sent{display:none;text-align:center;padding-top:60px}.sent .waic{margin:0 auto 18px;width:84px;height:84px;border-radius:28px}
+#celular.done .ask{display:none}#celular.done .sent{display:block;animation:fold .4s}
+.spin{width:20px;height:20px;border-radius:50%;border:2.5px solid rgba(255,255,255,.35);border-top-color:#fff;animation:rot .8s linear infinite}
+@keyframes rot{to{rotate:360deg}}
+.notif{position:absolute;top:50px;left:10px;right:10px;background:rgba(245,245,247,.96);backdrop-filter:blur(10px);border-radius:22px;padding:12px 14px;display:flex;gap:10px;box-shadow:0 10px 30px rgba(0,0,0,.18);translate:0 -160%;transition:translate .5s cubic-bezier(.2,.9,.2,1.1);z-index:45;text-align:left;width:auto}
+.notif.on{translate:0 0}
+.notif .ap{width:38px;height:38px;border-radius:10px;background-color:#1b2a4a;color:#fff;display:grid;place-items:center;flex:none}.notif .ap svg{width:22px}
+.notif b{font-size:14px;display:flex;justify-content:space-between}.notif b>span{font-weight:500;color:var(--mut);font-size:12px}
+.notif p{font-size:13.5px;line-height:1.35;color:#333}
+</style>
+<section class="scr" id="celular">
+<div class="hdr"><button class="ib" data-back aria-label="Voltar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Crediário</h2></div>
+<div class="body pad">
+<div class="ask">
+<div class="waic"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 2a8 8 0 1 1-4.1 14.9l-.3-.2-3 .8.8-2.9-.2-.3A8 8 0 0 1 12 4zm-3 4c-.3 0-.6 0-.9.4-.3.3-1 1-1 2.4s1 2.8 1.2 3c.1.2 2 3.1 4.9 4.3 2.4.9 2.9.8 3.4.7.5 0 1.7-.7 1.9-1.4.2-.7.2-1.3.2-1.4l-.5-.3-1.8-.9c-.3-.1-.5-.1-.7.2l-.8 1c-.2.2-.3.2-.6.1-.3-.2-1.2-.4-2.2-1.4-.8-.7-1.4-1.6-1.5-1.9-.2-.3 0-.4.1-.6l.5-.5.3-.5v-.5l-.8-2c-.2-.5-.4-.5-.6-.5H9z"/></svg></div>
+<h1 class="big">Vamos continuar pelo WhatsApp</h1>
+<p class="lead">Informe seu celular. Enviaremos um link para validar sua identidade e concluir o crediário em poucos minutos.</p>
+<div class="field"><label for="tel">Celular</label><div class="inp"><span class="flag">+55</span><input id="tel" inputmode="tel" autocomplete="off" value=""></div></div>
+<p class="note" style="margin-top:12px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8h0M12 11v5"/></svg>Simulação: nenhuma mensagem é enviada e nenhum dado é guardado.</p>
+</div>
+<div class="sent"><div class="waic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+<h1 class="big">Link enviado</h1><p class="lead">Mandamos uma mensagem para <b id="telShow" style="color:var(--ink)"></b>. Abra o WhatsApp para continuar.</p></div>
+</div>
+<div class="foot"><button class="btn wa" id="sendBtn">Enviar link pelo WhatsApp</button></div>
+<button class="notif" id="notif" data-go="wa1"><span class="ap vlogo" style="background-size:cover"></span><span style="flex:1"><b><em style="font-style:normal">Crediário <span data-f="credor"></span></em><span>agora</span></b><p>Olá, <span data-f="cliente"></span>! Toque no link para continuar sua compra na <span data-f="loja"></span>.</p></span></button>
+</section>
+
+<!-- 4 e 9. WHATSAPP -->
+<style>
+.wa .whdr{background:#008069;color:#fff;display:flex;align-items:center;gap:10px;padding:8px 12px 10px;flex:none}
+.wa{padding-top:0}.wa .whdr{padding-top:56px}
+.wa .sbarfix{color:#fff}
+.av{width:38px;height:38px;border-radius:50%;background:#1b2a4a center/cover no-repeat;flex:none;box-shadow:0 0 0 1.5px rgba(255,255,255,.25)}
+.vlogo{background-image:url(data:image/png;base64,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)}
+.whdr b{font-size:16px;display:flex;align-items:center;gap:5px}.whdr small{font-size:12px;opacity:.85}
+.chat{flex:1;overflow-y:auto;background:#efeae2;background-image:radial-gradient(rgba(0,0,0,.035) 1px,transparent 1.5px);background-size:14px 14px;padding:14px 12px 20px;display:flex;flex-direction:column;gap:8px;scrollbar-width:none}
+.day{align-self:center;background:#fff;border-radius:8px;font-size:12px;padding:4px 10px;color:#54656f;box-shadow:0 1px 1px rgba(0,0,0,.08)}
+.msg{max-width:86%;background:#fff;border-radius:4px 12px 12px 12px;padding:8px 10px 18px;font-size:14.5px;line-height:1.4;position:relative;box-shadow:0 1px 1px rgba(0,0,0,.08);animation:pop .35s both}
+.msg.me{align-self:flex-end;background:#d9fdd3;border-radius:12px 4px 12px 12px}
+.msg time{position:absolute;right:8px;bottom:4px;font-size:11px;color:#667781}
+.msg .lk{display:block;margin-top:8px;border-radius:8px;background:#f0f2f5;padding:10px;text-align:left;width:100%}
+.msg .lk b{display:block;font-size:13.5px}.msg .lk span{font-size:12.5px;color:#027eb5;word-break:break-all}
+.msg ul{list-style:none;margin:6px 0 0;font-size:13.5px}.msg li{display:flex;justify-content:space-between;gap:10px;padding:2px 0}
+@keyframes pop{from{opacity:0;transform:translateY(8px) scale(.98)}}
+.wbar{background:#f0f2f5;padding:8px 10px 28px;display:flex;gap:8px;align-items:center;flex:none}
+.wbar div{flex:1;height:42px;border-radius:21px;background:#fff;display:flex;align-items:center;padding:0 14px;color:#8696a0;font-size:15px}
+.wbar span{width:42px;height:42px;border-radius:50%;background:#00a884;display:grid;place-items:center;color:#fff}
+</style>
+<section class="scr wa" id="wa1">
+<div class="whdr"><button class="ib" data-back aria-label="Voltar" style="color:#fff"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></button><span class="av vlogo"></span><div style="flex:1"><b>Crediário <span data-f="credor"></span> <svg width="15" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#25d366"/><path d="M7.5 12.5l3 3 6-6" stroke="#fff" stroke-width="2.4" fill="none"/></svg></b><small>Conta comercial</small></div></div>
+<div class="chat">
+<span class="day">Hoje</span>
+<div class="msg">Olá, <span data-f="cliente"></span>! 👋 Você iniciou uma compra no crediário na <b data-f="loja"></b>.<br><br>Para continuar, valide sua identidade pelo link abaixo. Leva menos de um minuto.
+<button class="lk" data-go="bio"><b>Validar identidade</b><span>crediario.exemplo/c/8F2K</span></button><time>9:41</time></div>
+</div>
+<div class="wbar"><div>Mensagem</div><span><svg width="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-2.1A7 7 0 0 0 19 12z"/></svg></span></div>
+</section>
+
+<!-- 5. BIOMETRIA -->
+<style>
+.url{margin:0 14px 6px;height:38px;border-radius:12px;background:var(--soft);display:flex;align-items:center;justify-content:center;gap:6px;font-size:13.5px;color:var(--mut);flex:none}
+.url svg{width:12px}
+.face{position:relative;width:230px;height:290px;margin:22px auto 18px}
+.face svg{position:absolute;inset:0;width:100%;height:100%}
+.ring{fill:none;stroke:var(--cr);stroke-width:5;stroke-linecap:round;stroke-dasharray:820;stroke-dashoffset:820}
+#bio.run .ring{transition:stroke-dashoffset 2.6s linear;stroke-dashoffset:0}
+#bio.ok .ring{stroke:var(--ok);stroke-dashoffset:0}
+.scan{position:absolute;left:34px;right:34px;height:3px;background:linear-gradient(90deg,transparent,var(--cr),transparent);top:40px;opacity:0;border-radius:3px}
+#bio.run .scan{opacity:1;animation:scan 1.3s ease-in-out infinite alternate}
+@keyframes scan{to{top:250px}}
+.okbadge{position:absolute;right:20px;bottom:24px;width:52px;height:52px;border-radius:50%;background:var(--ok);display:grid;place-items:center;color:#fff;scale:0;transition:scale .35s cubic-bezier(.3,1.6,.5,1)}
+#bio.ok .okbadge{scale:1}
+#cam{position:absolute;left:11px;top:11px;width:208px;height:268px;border-radius:50%;object-fit:cover;transform:scaleX(-1);opacity:0;transition:opacity .3s;background:#1b2a4a}
+#bio.live #cam{opacity:1}
+.bstat{text-align:center;font-weight:700;font-size:17px;min-height:26px}
+.tips{display:flex;justify-content:center;gap:16px;margin-top:10px;font-size:12.5px;color:var(--mut)}
+</style>
+<section class="scr" id="bio">
+<div class="hdr"><button class="ib" data-back aria-label="Voltar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Validação de identidade</h2></div>
+<div class="url"><svg viewBox="0 0 12 14" fill="currentColor"><path d="M2 6V4a4 4 0 0 1 8 0v2h1v8H1V6zm2 0h4V4a2 2 0 0 0-4 0z"/></svg>crediario.exemplo</div>
+<div class="body">
+<div class="face">
+<svg viewBox="0 0 230 290"><ellipse cx="115" cy="145" rx="104" ry="134" fill="#f3f4f8"/>
+<g fill="none" stroke="#c3c8d6" stroke-width="3" stroke-linecap="round"><ellipse cx="115" cy="132" rx="52" ry="66"/><path d="M95 120h0M135 120h0" stroke-width="7"/><path d="M115 128v18h-8M100 166q15 10 30 0"/><path d="M48 290q8-72 67-76 59 4 67 76"/></g>
+<ellipse class="ring" cx="115" cy="145" rx="108" ry="138"/></svg>
+<video id="cam" playsinline muted></video>
+<div class="scan"></div>
+<div class="okbadge"><svg width="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+</div>
+<p class="bstat" id="bstat">Posicione o rosto na moldura</p>
+<div class="tips"><span>☀︎ Lugar iluminado</span><span>◎ Sem óculos escuros</span></div>
+<p class="note" style="justify-content:center;margin:18px 22px 0;text-align:center"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8h0M12 11v5"/></svg>Protótipo: a câmera abre só para demonstração. Nenhuma imagem é gravada ou enviada.</p>
+</div>
+<div class="foot"><button class="btn cr" id="bioBtn">Iniciar validação</button></div>
+</section>
+
+<!-- 6. ANÁLISE + APROVADO -->
+<style>
+.center{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 28px}
+.loader{width:72px;height:72px;border-radius:50%;border:5px solid var(--crs);border-top-color:var(--cr);animation:rot .9s linear infinite;margin-bottom:24px}
+.hero2{background:var(--cr);color:#fff;padding:26px 22px 30px;border-radius:0 0 28px 28px;position:relative;overflow:hidden}
+.hero2::before{content:"";position:absolute;width:260px;height:260px;border-radius:50%;background:rgba(255,255,255,.08);right:-90px;top:-110px}
+.hero2::after{content:"";position:absolute;width:160px;height:160px;border-radius:50%;background:rgba(255,255,255,.06);right:40px;top:60px}
+.chk{width:58px;height:58px;border-radius:50%;background:#fff;color:var(--cr);display:grid;place-items:center;margin-bottom:16px;animation:pop .5s both}
+.hero2 h1{font-size:30px;line-height:1.1;font-weight:800;letter-spacing:-.02em}
+.hero2 p{opacity:.85;margin-top:6px}
+.kv{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:16px 18px 4px}
+.kv div{background:var(--soft);border-radius:14px;padding:12px}.kv small{color:var(--mut);font-size:12.5px;display:block}.kv b{font-size:18px;white-space:nowrap}
+</style>
+<section class="scr" id="analise"><div class="center"><div class="loader"></div><h1 class="big" style="font-size:22px">Analisando seu crédito…</h1><p class="lead">Identidade validada. Isso leva só alguns segundos.</p></div></section>
+
+<section class="scr" id="aprovado" style="padding-top:0">
+<div class="body">
+<div class="hero2" style="padding-top:70px"><div class="chk"><svg width="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+<h1>Crédito aprovado, <span data-f="cliente"></span>!</h1><p>Confira as condições antes de confirmar.</p></div>
+<div class="kv"><div><small>Hoje</small><b data-f="hoje"></b></div><div><small><span data-f="restantes"></span> parcelas de</small><b data-f="parcela"></b></div></div>
+<div class="blk" style="padding-top:12px"><div class="ptop"><h3 style="margin:0">Cronograma</h3><span class="tag">Exemplo ilustrativo</span></div><ul class="tl" data-plan></ul>
+<div class="ptot"><span>Total no crediário</span><b data-f="total"></b></div>
+<p class="note" style="margin-top:10px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8h0M12 11v5"/></svg>Valores e condições fictícios, apenas para demonstração.</p></div>
+</div>
+<div class="foot"><button class="btn cr" data-go="conta">Escolher conta e pagar <span data-f="hoje"></span></button></div>
+</section>
+
+<!-- 7b. CONTAS -->
+<style>
+.acc{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:1.5px solid var(--line);border-radius:16px;padding:13px 14px;margin-bottom:8px;transition:border-color .2s}
+.acc.sel{border-color:var(--cr);background:#fbfcff}
+.acc .bk{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-weight:800;font-size:14px;color:#fff;flex:none}
+.acc .t{flex:1}.acc b{display:block;font-size:15px}.acc small{font-size:12.5px;color:var(--mut)}
+.acc.sel .radio{border-color:var(--cr)}.acc.sel .radio::after{content:"";width:12px;height:12px;border-radius:50%;background:var(--cr)}
+.acc.other{border-style:dashed;color:var(--mut);font-weight:700;font-size:14px;justify-content:center}
+.paybox{display:flex;justify-content:space-between;align-items:center;background:var(--crs);border-radius:16px;padding:14px 16px;margin:14px 0 10px}
+.paybox small{display:block;color:var(--mut);font-size:12.5px}.paybox b{font-size:20px}
+</style>
+<section class="scr" id="conta">
+<div class="hdr"><button class="ib" data-back aria-label="Voltar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Pagamento</h2></div>
+<div class="body pad">
+<h1 class="big" style="font-size:24px;margin-top:4px">Identificamos estas contas em seu nome</h1>
+<p class="lead" style="margin-bottom:16px">Escolha qual usar para pagar hoje. A titularidade é confirmada no próprio pagamento.</p>
+<div id="accs"></div>
+<button class="acc other" data-other>+ Usar outra conta</button>
+<div class="paybox"><div><small>Pagamento de hoje (entrada + 1ª parcela)</small><b data-f="hoje"></b></div><span class="tag" style="background:#e7f8ee;color:#14532d">Pix</span></div>
+<p class="note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8h0M12 11v5"/></svg>Contas fictícias. Nenhum dado bancário é consultado e nenhum pagamento é processado.</p>
+</div>
+<div class="foot"><button class="btn cr" id="payNow">Pagar <span data-f="hoje"></span> via Pix</button></div>
+</section>
+
+<!-- 8. CONFIRMADO -->
+<style>
+.okhero{text-align:center;padding:16px 22px 8px}
+.okhero .chk{margin:0 auto 14px;background:#e6f7ee;color:var(--ok);width:72px;height:72px}
+.okhero h1{font-size:26px;font-weight:800;letter-spacing:-.02em;line-height:1.15}
+.okhero p{color:var(--mut);margin-top:6px}
+.card{margin:10px 18px;border:1px solid var(--line);border-radius:18px;padding:14px 16px}
+.card h3{font-size:13px;color:var(--mut);font-weight:700;margin-bottom:6px}
+.row{display:flex;justify-content:space-between;gap:10px;padding:7px 0;font-size:14px}.row+.row{border-top:1px solid var(--line)}.row b{white-space:nowrap}
+.wanote{margin:6px 18px 12px;background:#e7f8ee;border-radius:16px;padding:12px 14px;display:flex;gap:10px;font-size:13.5px;color:#14532d;align-items:flex-start}
+.wanote svg{width:22px;flex:none;color:#1faa59}
+</style>
+<section class="scr" id="confirmado">
+<div class="body">
+<div class="okhero"><div class="chk"><svg width="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+<h1>Pagamento confirmado</h1><p>Pedido #48213 · <span data-f="loja"></span></p></div>
+<div class="card"><h3>Condições contratadas</h3>
+<div class="row"><span>Produto</span><b data-f="produto" style="white-space:normal;text-align:right"></b></div>
+<div class="row"><span>Pago hoje</span><b data-f="hoje"></b></div>
+<div class="row"><span>Conta</span><b style="text-align:right"><span id="accShow"></span><small style="display:block;color:var(--ok);font-size:12px">titularidade validada no pagamento</small></b></div>
+<div class="row"><span>Próximas parcelas</span><b><span data-f="restantes"></span>x <span data-f="parcela"></span></b></div>
+<div class="row"><span>Intervalo</span><b>a cada <span data-f="intervalo"></span> dias</b></div>
+<div class="row"><span>Próximo vencimento</span><b data-f="prox"></b></div>
+<div class="row"><span>Total</span><b data-f="total"></b></div></div>
+<div class="wanote"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2z"/></svg><span>Enviamos a confirmação para o seu WhatsApp. Lembretes e próximas comunicações sobre o crediário podem chegar por lá.</span></div>
+<p class="note" style="justify-content:center;margin:0 22px 14px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8h0M12 11v5"/></svg>Simulação: nenhum pagamento foi processado.</p>
+</div>
+<div class="foot"><button class="btn wa" data-go="wa2">Ver no WhatsApp</button></div>
+</section>
+
+<section class="scr wa" id="wa2">
+<div class="whdr"><button class="ib" data-back aria-label="Voltar" style="color:#fff"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></button><span class="av vlogo"></span><div style="flex:1"><b>Crediário <span data-f="credor"></span> <svg width="15" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#25d366"/><path d="M7.5 12.5l3 3 6-6" stroke="#fff" stroke-width="2.4" fill="none"/></svg></b><small>Conta comercial</small></div>
+<button class="ib" id="restart" aria-label="Recomeçar" style="color:#fff"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4h4"/></svg></button></div>
+<div class="chat">
+<span class="day">Hoje</span>
+<div class="msg">Olá, <span data-f="cliente"></span>! 👋 Você iniciou uma compra no crediário na <b data-f="loja"></b>.<br><br>Para continuar, valide sua identidade pelo link abaixo.<div class="lk" style="opacity:.7"><b>Validar identidade</b><span>crediario.exemplo/c/8F2K</span></div><time>9:41</time></div>
+<div class="msg" style="animation-delay:.2s">✅ <b>Compra confirmada!</b><br>Pedido #48213 · <span data-f="produto"></span><br><br>Pago hoje: <b data-f="hoje"></b><ul data-mini></ul><time>9:44</time></div>
+<div class="msg" style="animation-delay:.5s">A partir de agora, lembretes de vencimento e comunicações sobre o seu crediário podem chegar por aqui. 💬<time>9:44</time></div>
+</div>
+<div class="wbar"><div>Mensagem</div><span><svg width="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-2.1A7 7 0 0 0 19 12z"/></svg></span></div>
+</section>
+
+<!-- EDITOR -->
+<style>
+.shade{position:absolute;inset:0;background:rgba(0,0,0,.35);opacity:0;pointer-events:none;transition:.25s;z-index:70}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:24px 24px 0 0;padding:10px 20px 30px;translate:0 100%;transition:translate .35s cubic-bezier(.2,.8,.2,1);z-index:71}
+.ed .shade{opacity:1;pointer-events:auto}.ed .sheet{translate:0 0}
+.grab{width:40px;height:5px;border-radius:5px;background:#ddd;margin:0 auto 14px}
+.sheet h3{font-size:18px;font-weight:800;margin-bottom:4px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0 16px}
+.grid label{font-size:12.5px;font-weight:700;color:var(--mut)}
+.grid input{display:block;width:100%;height:46px;margin-top:4px;border:1.5px solid var(--line);border-radius:12px;padding:0 12px;font-size:16px;font-weight:600}
+.grid input:focus{border-color:var(--cr);outline:0}
+.grid .w{grid-column:1/-1}
+</style>
+<div class="shade" data-close></div>
+<form class="sheet" id="sheet"><div class="grab"></div><h3>Editar exemplo</h3><p class="note">Ajuste os valores fictícios da demonstração.</p>
+<div class="grid">
+<label class="w">Nome da loja<input name="loja"></label>
+<label class="w">Produto<input name="produto"></label>
+<label>Preço (R$)<input name="preco" inputmode="decimal"></label>
+<label>Entrada (R$)<input name="entrada" inputmode="decimal"></label>
+<label>Valor da parcela (R$)<input name="parcela" inputmode="decimal"></label>
+<label>Nº de parcelas<input name="n" inputmode="numeric"></label>
+<label>Intervalo (dias)<input name="intervalo" inputmode="numeric"></label>
+<label>Nome do cliente<input name="cliente"></label>
+</div>
+<button class="btn cr" type="submit">Aplicar</button></form>
+
+<div class="toast" id="toast"></div>
+</div></div>
+<div class="nav" id="nav"><button id="prevBtn" aria-label="Tela anterior"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><button id="nextBtn" aria-label="Próxima tela"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button></div>
+</div>
+
+<script>
+{
+const C={loja:'Nébula',produto:'Fone Over-Ear Nébula Pro',preco:799.90,entrada:49.90,parcela:150,n:5,intervalo:15,cliente:'Ana',celular:'(11) 90000-0000',credor:'Vitório'};
+try{const s=JSON.parse(localStorage.getItem('crediario-demo')||'null');if(s)Object.assign(C,s)}catch(e){}
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const brl=v=>v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const today=()=>{const d=new Date();d.setHours(12,0,0,0);return d};
+const ddmm=d=>d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'});
+function sched(){const t=today(),out=[{dt:'Hoje',lb:'Entrada',v:C.entrada,today:1},{dt:'Hoje',lb:'1ª parcela',v:C.parcela,today:1}];
+  for(let i=2;i<=C.n;i++){const d=new Date(t);d.setDate(d.getDate()+(i-1)*C.intervalo);out.push({dt:ddmm(d),lb:i+'ª parcela',v:C.parcela})}return out}
+function refresh(){
+  const s=sched(),total=C.entrada+C.parcela*C.n,hoje=C.entrada+C.parcela;
+  const F={loja:C.loja,produto:C.produto,preco:brl(C.preco),n:C.n,intervalo:C.intervalo,cliente:C.cliente,credor:C.credor,credorIni:C.credor.charAt(0),
+    total:brl(total),hoje:brl(hoje),parcela:brl(C.parcela),restantes:Math.max(C.n-1,0),prox:s[2]?s[2].dt:'—'};
+  $$('[data-f]').forEach(el=>{el.textContent=F[el.dataset.f]});
+  $$('[data-plan]').forEach(ul=>{ul.innerHTML=s.map(r=>`<li class="${r.today?'today':''}"><span class="dt">${esc(r.dt)}</span><span class="lb">${esc(r.lb)}</span><span class="v">${brl(r.v)}</span></li>`).join('')});
+  $$('[data-mini]').forEach(ul=>{ul.innerHTML=s.slice(2).map(r=>`<li><span>${esc(r.lb)} · ${esc(r.dt)}</span><b>${brl(r.v)}</b></li>`).join('')});
+  setPay(curPay);
+}
+/* navegação */
+const order=['produto','checkout','celular','wa1','bio','analise','aprovado','conta','confirmado','wa2'];
+let cur='produto',hist=[];
+function show(id,back){if(id===cur)return;const a=$('#'+cur),b=$('#'+id);
+  a.classList.remove('on');a.classList.toggle('left',!back);
+  b.classList.remove('left');b.style.transition='none';b.style.transform=back?'translateX(-30%)':'translateX(100%)';b.offsetWidth;b.style.transition='';b.style.transform='';b.classList.add('on');
+  setTimeout(()=>a.classList.remove('left'),400);
+  if(cur==='bio')stopCam();$('#screen').scrollTop=0;if(!back)hist.push(cur);cur=id;$('#screen').classList.toggle('wsb',['wa1','wa2','aprovado'].includes(id));enter(id);b.querySelector('.body,.chat')?.scrollTo(0,0)}
+function goBack(){const p=hist.pop();if(p)show(p,true)}
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2200)}
+document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g){show(g.dataset.go);return}
+  if(e.target.closest('[data-back]'))goBack();
+  if(e.target.closest('[data-edit]'))openEd();
+  if(e.target.closest('[data-close]'))$('#screen').classList.remove('ed')});
+/* checkout */
+let curPay='pix';
+function setPay(p){curPay=p;$$('.pay').forEach(x=>x.classList.toggle('sel',x.dataset.pay===p));
+  const cr=p==='crediario',btn=$('#payBtn');
+  $('#sumLbl').textContent=cr?'Hoje no crediário':'Total';
+  $('#sumVal').textContent=brl(cr?C.entrada+C.parcela:C.preco);
+  btn.textContent={pix:'Pagar com Pix',cartao:'Pagar com cartão',boleto:'Gerar boleto',crediario:'Continuar com crediário'}[p];
+  btn.className='btn'+(cr?' cr':'')}
+$$('.pay .prow').forEach(b=>b.addEventListener('click',()=>{const p=b.parentElement.dataset.pay;setPay(p);if(p==='crediario')setTimeout(()=>{const bd=b.closest('.body'),el=b.parentElement;bd.scrollBy({top:el.getBoundingClientRect().top-bd.getBoundingClientRect().top-8,behavior:'smooth'})},60)}));
+$('#payBtn').addEventListener('click',()=>{if(curPay==='crediario')show('celular');else toast('Neste protótipo, siga pela opção Crediário.')});
+/* celular */
+const tel=$('#tel');
+tel.addEventListener('input',()=>{let d=tel.value.replace(/\D/g,'').slice(0,11);tel.value=d.length>6?`(${d.slice(0,2)}) ${d.slice(2,7)}-${d.slice(7)}`:d.length>2?`(${d.slice(0,2)}) ${d.slice(2)}`:d});
+$('#sendBtn').addEventListener('click',function(){const sc=$('#celular');
+  if(sc.classList.contains('done')){show('wa1');return}
+  this.innerHTML='<span class="spin"></span>';this.disabled=true;
+  setTimeout(()=>{$('#telShow').textContent=tel.value||C.celular;sc.classList.add('done');this.disabled=false;this.textContent='Abrir WhatsApp';
+    setTimeout(()=>$('#notif').classList.add('on'),500)},1100)});
+/* biometria */
+let stream=null;
+function stopCam(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}const v=$('#cam');v.srcObject=null;$('#bio').classList.remove('live')}
+$('#bioBtn').addEventListener('click',async function(){const b=$('#bio');if(b.classList.contains('ok')){show('analise');return}
+  this.disabled=true;$('#bstat').textContent='Abrindo a câmera…';
+  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'},audio:false});const v=$('#cam');v.srcObject=stream;await v.play();b.classList.add('live')}
+  catch(e){stopCam();toast('Câmera indisponível aqui. Seguindo com a simulação.')}
+  if(cur!=='bio'){stopCam();return}
+  b.classList.add('run');$('#bstat').textContent='Mantenha o rosto parado…';
+  setTimeout(()=>{stopCam();b.classList.remove('run');b.classList.add('ok');$('#bstat').textContent='Identidade validada';this.disabled=false;this.textContent='Continuar';
+    setTimeout(()=>{if(cur==='bio')show('analise')},900)},2700)});
+const ACC=[{b:'Itaú',c:'#ec7000',i:'I',d:'Ag. 0001 · C/C ••••4821'},{b:'Nubank',c:'#820ad1',i:'N',d:'Ag. 0001 · C/C ••••0937'},{b:'Banco do Brasil',c:'#1b4fa0',i:'BB',d:'Ag. 1234 · C/C ••••5560'}];
+let accSel=0;
+function drawAcc(){$('#accs').innerHTML=ACC.map((a,i)=>`<button class="acc${i===accSel?' sel':''}" data-acc="${i}"><span class="bk" style="background:${a.c}">${esc(a.i)}</span><span class="t"><b>${esc(a.b)}</b><small>${esc(a.d)}</small></span><span class="radio"></span></button>`).join('');
+  const a=ACC[accSel];$('#accShow').textContent=a.b+' ••••'+a.d.slice(-4)}
+$('#accs').addEventListener('click',e=>{const b=e.target.closest('[data-acc]');if(b){accSel=+b.dataset.acc;drawAcc()}});
+$('[data-other]').addEventListener('click',()=>toast('Neste protótipo, escolha uma das contas listadas.'));
+drawAcc();
+$('#payNow').addEventListener('click',function(){const h=this.innerHTML;this.innerHTML='<span class="spin"></span>&nbsp;Confirmando pagamento…';this.disabled=true;
+  setTimeout(()=>{this.innerHTML=h;this.disabled=false;show('confirmado')},1500)});
+function enter(id){
+  if(id==='analise')setTimeout(()=>{if(cur==='analise')show('aprovado')},2200);
+  if(id==='celular'){$('#celular').classList.remove('done');$('#notif').classList.remove('on');$('#sendBtn').textContent='Enviar link pelo WhatsApp';tel.value=C.celular}
+  if(id==='bio'){$('#bio').classList.remove('run','ok');$('#bstat').textContent='Posicione o rosto na moldura';$('#bioBtn').textContent='Iniciar validação'}
+}
+$('#restart').addEventListener('click',()=>{hist=[];show('produto',true);hist=[];setPay('pix')});
+/* editor */
+const sh=$('#sheet');
+function openEd(){for(const k of ['loja','produto','preco','entrada','parcela','n','intervalo','cliente']){const v=C[k];sh.elements[k].value=typeof v==='number'&&!Number.isInteger(v)?v.toFixed(2).replace('.',','):v}$('#screen').classList.add('ed')}
+sh.addEventListener('submit',e=>{e.preventDefault();const num=k=>{const v=parseFloat(String(sh.elements[k].value).replace(/\./g,'').replace(',','.'));return isFinite(v)&&v>=0?v:C[k]};
+  C.loja=sh.elements.loja.value.trim()||C.loja;C.produto=sh.elements.produto.value.trim()||C.produto;C.cliente=sh.elements.cliente.value.trim()||C.cliente;
+  C.preco=num('preco');C.entrada=num('entrada');C.parcela=num('parcela');C.n=Math.min(Math.max(Math.round(num('n')),1),24);C.intervalo=Math.max(Math.round(num('intervalo')),1);
+  try{localStorage.setItem('crediario-demo',JSON.stringify(C))}catch(e){}
+  refresh();$('#screen').classList.remove('ed');toast('Exemplo atualizado.')});
+/* teclado para quem apresenta */
+function prev(){if(hist.length){goBack();return}const i=order.indexOf(cur);if(i>0)show(order[i-1],true)}
+function next(){const i=order.indexOf(cur);if(cur==='checkout')setPay('crediario');if(i<order.length-1&&cur!=='analise')show(order[i+1])}
+$('#prevBtn').addEventListener('click',prev);$('#nextBtn').addEventListener('click',next);
+document.addEventListener('keydown',e=>{if(e.target.matches('input'))return;
+  if(e.key==='ArrowLeft')prev();
+  if(e.key==='ArrowRight')next()});
+/* escala da moldura */
+const st=$('#stage');
+function fit(){const w=innerWidth,h=innerHeight;
+  if(w<=480){st.style.width=w+'px';st.style.height=h+'px';st.style.transform='';$('#nav').style.display='none';st.querySelector('.phone').style.cssText='border-radius:0;padding:0;box-shadow:none;height:100%!important';$('#screen').style.borderRadius='0';$('.island').style.display='none';return}
+  st.style.width='390px';st.style.height='900px';$('#nav').style.display='';st.querySelector('.phone').style.cssText='';$('#screen').style.borderRadius='';$('.island').style.display='';
+  st.style.transform=`scale(${Math.min(1,(h-24)/900,(w-32)/390)})`}
+addEventListener('resize',fit);fit();
+refresh();
+}
+</script>
+</body>
+</html>
